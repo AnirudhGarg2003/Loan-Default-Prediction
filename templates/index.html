@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Default Prediction & Explainability</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .form-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 20px;
+        }
+
+        .form-container h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: none;
+        }
+
+        .results-container.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .prediction-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prediction-card h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .probability {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .verdict {
+            font-size: 1.3em;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .decisions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .decision-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .decision-box h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .rationale-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #764ba2;
+        }
+
+        .rationale-box h3 {
+            color: #764ba2;
+            margin-bottom: 10px;
+        }
+
+        .factors {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .factor-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .factor-card h4 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .factor-item {
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95em;
+        }
+
+        .factor-increasing {
+            border-left: 4px solid #e74c3c;
+        }
+
+        .factor-reducing {
+            border-left: 4px solid #27ae60;
+        }
+
+        .impact-value {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .plots-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            margin-top: 20px;
+        }
+
+        .plot-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .plot-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-container {
+                position: static;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏦 Loan Default Prediction System</h1>
+        <p class="subtitle">AI-Powered Risk Assessment with Explainable Insights</p>
+
+        <div class="main-content">
+            <!-- Input Form -->
+            <div class="form-container">
+                <h2>📝 Applicant Information</h2>
+                <form id="predictionForm">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" name="age" required min="18" max="100" placeholder="e.g., 35">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="income">Annual Income ($)</label>
+                            <input type="number" id="income" name="income" required min="0" step="1000" placeholder="e.g., 75000">
+                        </div>
+                        <div class="form-group">
+                            <label for="loan_amount">Loan Amount ($)</label>
+                            <input type="number" id="loan_amount" name="loan_amount" required min="0" step="1000" placeholder="e.g., 25000">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="credit_score">Credit Score</label>
+                            <input type="number" id="credit_score" name="credit_score" required min="300" max="850" placeholder="e.g., 720">
+                        </div>
+                        <div class="form-group">
+                            <label for="months_employed">Months Employed</label>
+                            <input type="number" id="months_employed" name="months_employed" required min="0" placeholder="e.g., 48">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="num_credit_lines">Credit Lines</label>
+                            <input type="number" id="num_credit_lines" name="num_credit_lines" required min="0" placeholder="e.g., 3">
+                        </div>
+                        <div class="form-group">
+                            <label for="interest_rate">Interest Rate (%)</label>
+                            <input type="number" id="interest_rate" name="interest_rate" required min="0" step="0.1" placeholder="e.g., 8.5">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loan_term">Loan Term (months)</label>
+                            <input type="number" id="loan_term" name="loan_term" required min="0" placeholder="e.g., 36">
+                        </div>
+                        <div class="form-group">
+                            <label for="dti_ratio">DTI Ratio (%)</label>
+                            <input type="number" id="dti_ratio" name="dti_ratio" required min="0" step="0.1" placeholder="e.g., 35">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="education">Education Level</label>
+                        <select id="education" name="education" required>
+                            <option value="" disabled selected>Select education level</option>
+                            <option value="High School">High School</option>
+                            <option value="Bachelor's">Bachelor's</option>
+                            <option value="Master's">Master's</option>
+                            <option value="PhD">PhD</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employment_type">Employment Type</label>
+                        <select id="employment_type" name="employment_type" required>
+                            <option value="" disabled selected>Select employment type</option>
+                            <option value="Full-time">Full-time</option>
+                            <option value="Part-time">Part-time</option>
+                            <option value="Self-employed">Self-employed</option>
+                            <option value="Unemployed">Unemployed</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="marital_status">Marital Status</label>
+                        <select id="marital_status" name="marital_status" required>
+                            <option value="" disabled selected>Select marital status</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Divorced">Divorced</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="has_mortgage">Has Mortgage?</label>
+                            <select id="has_mortgage" name="has_mortgage" required>
+                                <option value="" disabled selected>Select option</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="has_dependents">Has Dependents?</label>
+                            <select id="has_dependents" name="has_dependents" required>
+                                <option value="" disabled selected>Select option</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="loan_purpose">Loan Purpose</label>
+                        <select id="loan_purpose" name="loan_purpose" required>
+                            <option value="" disabled selected>Select loan purpose</option>
+                            <option value="Home">Home</option>
+                            <option value="Auto">Auto</option>
+                            <option value="Education">Education</option>
+                            <option value="Business">Business</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="has_cosigner">Has Co-Signer?</label>
+                        <select id="has_cosigner" name="has_cosigner" required>
+                            <option value="" disabled selected>Select option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="submitBtn">🔍 Analyze Risk</button>
+                </form>
+
+                <div class="error" id="errorMsg"></div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-container" id="resultsContainer">
+                <div class="prediction-card">
+                    <h2>📊 Risk Assessment</h2>
+                    <div class="probability" id="probability">-</div>
+                    <div class="verdict" id="verdict">-</div>
+                </div>
+
+                <div class="decisions">
+                    <div class="decision-box">
+                        <h4>Decision @ 50% Threshold</h4>
+                        <p id="decision05">-</p>
+                        <small style="color: #666; display: block; margin-top: 8px;">Standard threshold: Loan approved if default probability is below 50%</small>
+                    </div>
+                    <div class="decision-box">
+                        <h4>Decision @ 65% Threshold</h4>
+                        <p id="decision065">-</p>
+                        <small style="color: #666; display: block; margin-top: 8px;">Conservative threshold: Loan approved only if default probability is below 65%</small>
+                    </div>
+                </div>
+
+                <div class="rationale-box">
+                    <h3>🧠 Decision Rationale</h3>
+                    <p id="rationale">-</p>
+                </div>
+
+                <h3 style="color: #667eea; margin: 30px 0 15px 0;">📊 SHAP Explainability Analysis</h3>
+                
+                <div class="factors">
+                    <div class="factor-card">
+                        <h4>⚠️ Key Risk-Increasing Factors</h4>
+                        <div id="riskIncreasing"></div>
+                    </div>
+                    <div class="factor-card">
+                        <h4>✅ Key Risk-Reducing Factors</h4>
+                        <div id="riskReducing"></div>
+                    </div>
+                </div>
+
+                <div class="plots-section">
+                    <h3>📈 SHAP Analysis - Feature Importance</h3>
+                    <div class="plot-container">
+                        <img id="shapBar" src="" alt="SHAP Bar Plot">
+                    </div>
+
+                    <h3>🎯 SHAP Force Plot - Individual Prediction</h3>
+                    <div class="plot-container">
+                        <img id="shapForce" src="" alt="SHAP Force Plot">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const resultsContainer = document.getElementById('resultsContainer');
+            const errorMsg = document.getElementById('errorMsg');
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Analyzing...';
+            errorMsg.style.display = 'none';
+            resultsContainer.classList.remove('show');
+            
+            const formData = new FormData(e.target);
+            
+            try {
+                console.log('Sending request to backend...');
+                
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Received data:', data);
+                
+                if (data.success) {
+                    const result = data.result;
+                    
+                    // Update prediction card
+                    document.getElementById('probability').textContent = 
+                        `${(result.probability * 100).toFixed(2)}%`;
+                    document.getElementById('verdict').textContent = result.verdict;
+                    
+                    // Update decisions
+                    document.getElementById('decision05').textContent = result.decision_05;
+                    document.getElementById('decision065').textContent = result.decision_065;
+                    
+                    // Update rationale
+                    document.getElementById('rationale').textContent = result.rationale;
+                    
+                    // Update risk factors
+                    const riskIncDiv = document.getElementById('riskIncreasing');
+                    riskIncDiv.innerHTML = '';
+                    for (const [factor, value] of Object.entries(result.risk_increasing)) {
+                        riskIncDiv.innerHTML += `
+                            <div class="factor-item factor-increasing">
+                                <span>${factor}</span>
+                                <span class="impact-value" style="color: #e74c3c;">+${value.toFixed(4)}</span>
+                            </div>
+                        `;
+                    }
+                    
+                    const riskRedDiv = document.getElementById('riskReducing');
+                    riskRedDiv.innerHTML = '';
+                    for (const [factor, value] of Object.entries(result.risk_reducing)) {
+                        riskRedDiv.innerHTML += `
+                            <div class="factor-item factor-reducing">
+                                <span>${factor}</span>
+                                <span class="impact-value" style="color: #27ae60;">${value.toFixed(4)}</span>
+                            </div>
+                        `;
+                    }
+    
+                    // Update plots
+                    document.getElementById('shapBar').src = result.shap_bar + '?t=' + new Date().getTime();
+                    document.getElementById('shapForce').src = result.shap_force + '?t=' + new Date().getTime();
+                    
+                    // Show results
+                    resultsContainer.classList.add('show');
+                    resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    
+                } else {
+                    errorMsg.textContent = 'Error: ' + data.error;
+                    errorMsg.style.display = 'block';
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                errorMsg.textContent = 'Network error: ' + error.message;
+                errorMsg.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🔍 Analyze Risk';
+            }
+        });
+    </script>
+</body>
+</html>
